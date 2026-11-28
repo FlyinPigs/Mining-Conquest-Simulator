@@ -45,26 +45,35 @@ body.onl .bar{display:none}body.lby .tbl,body.lby #ban{display:none}
 <span id="ost" class="mut"></span><div id="lob"></div></div>
 <div id="ban"></div>
 <div class="tbl"><div id="mats"></div>
-<div class="board"><div class="bw"><svg id="bd" viewBox="-240 -215 480 430"></svg></div></div>
+<div class="board"><div class="bw"><svg id="bd" viewBox="-374 -386 748 772"></svg></div></div>
 <div><div class="paper" id="sp"></div><div class="paper" id="mk"></div><div class="paper"><h2>Log</h2><div id="log"></div></div></div></div>
 <script>
 {
 /* ---------- game rules ---------- */
-const ORE={1:[["Coal",1,6],["Copper",2,4]],2:[["Iron",4,4],["Silver",6,2]],3:[["Gold",10,2],["Diamond",20,1]]};
+/* card: [name, gold, copies, effect]  effects: more = draw 2 extra, cave = lose 3 gold, sol = free Soldier, kn = free Knight */
+const ORE={
+ 1:[["Coal",1,6],["Copper",2,4],["Tin",2,3],["Rubble",0,3],["Quartz",3,2],["Fossil",5,1],["Lucky Strike",0,1,"more"],["Cave-in",0,1,"cave"]],
+ 2:[["Iron",4,4],["Lead",3,3],["Silver",6,2],["Amethyst",8,2],["Old Lantern",2,1],["Miners Join",0,1,"sol"],["Lucky Strike",0,1,"more"],["Cave-in",0,1,"cave"]],
+ 3:[["Gold",10,2],["Ruby",12,2],["Platinum",15,1],["Emerald",14,1],["Diamond",20,1],["Treasure Chest",25,1],["Ancient Armor",0,1,"kn"],["Cave-in",0,1,"cave"]]};
 const DR=[[15,2,3],[40,3,4],[90,4,6]],DEF=[["Barricade",40,2],["Crossbow",80,4],["Cannon",150,8]];
 const ZN={edge:["Edge",2,0],mid:["Middle",5,10],ctr:["Center",10,30]};
 const COL=["#0f766e","#b7791f","#7c3aed","#c2410c","#2563eb","#be185d"];
 const DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+const HP=5,MINE_PAY=3;
+const TERR={sea:["#3f86ad","","Sea"],forest:["#4f8f42","🌲","Forest"],mountain:["#8f8b84","⛰️","Mountains"],lake:["#5aa0c8","🐟","Lake"],meadow:["#a4ad63","🌼","Meadow"],village:["#c9a46a","🏘️","Village"],quarry:["#a89a86","🪨","Quarry"]};
 const PREFIX="mining-conquest-v1-";
 let G,timer,SEL=null;
 /* online state */
 let ONLINE=false,HOST=false,PEER=null,CONN=null,CONNS=[],MYID="",ROOM="",D=null,ME=-1,LOB=null;
 const ring=k=>{if(!k)return[[0,0]];let q=-k,r=k,o=[];for(let i=0;i<6;i++)for(let j=0;j<k;j++){o.push([q,r]);q+=DIRS[i][0];r+=DIRS[i][1]}return o};
+const LAND=[0,1,2,3,4,5,6].flatMap(k=>ring(k).filter((_,i)=>k<6||[2,3,4].includes(i%6)));
 const $=id=>document.getElementById(id),R=n=>Math.floor(Math.random()*n);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const layer=m=>m.digs>=30?3:m.digs>=10?2:1;
 const str=p=>p.s+2*p.k+3*p.c;
 const rem=m=>m.df.reduce((a,i)=>a+DEF[i][2],0);
+const hp=m=>m.home!=null?(m.hp||0):0;
+const need=m=>rem(m)+hp(m)+m.def;
 const dn=i=>ONLINE&&ME==i&&!G.ps[i].bot?G.ps[i].name+" (you)":G.ps[i].name;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 function log(t,h){G.log.push([t,h]);if(G.log.length>150)G.log.shift()}
@@ -72,25 +81,35 @@ function log(t,h){G.log.push([t,h]);if(G.log.length>150)G.log.shift()}
 function newGame(NM){
  clearInterval(timer);$("auto").checked=false;
  const n=+$("np").value,h=Math.min(+$("mode").value,n),watch=h==0,mines=[],ps=[];
- let id=0;const mk=(z,o)=>mines.push({id:id++,z,owner:o,digs:ZN[z][2],def:o==null?ZN[z][1]:0,df:[]});
- for(let i=0;i<n;i++){ps.push({name:NM&&NM[i]?NM[i]:i<h?(h==1&&!ONLINE?"You":"Player "+(i+1)):"Bot "+(i-h+1),gold:20,drills:[1],s:0,k:0,c:0,alive:true,bot:i>=h,col:COL[i]});mk("edge",i)}
- for(let i=0;i<3;i++)mk("edge",null);for(let i=0;i<3;i++)mk("mid",null);mk("ctr",null);
- const r2=ring(2),r1=ring(1),tk=new Set();
- for(let i=0;i<n;i++){const k=Math.floor(i*12/n);tk.add(k);mines[i].p=r2[k]}
- const fr=r2.map((_,i)=>i).filter(i=>!tk.has(i));
- for(let i=0;i<3;i++)mines[n+i].p=r2[fr[Math.floor(i*fr.length/3)]];
- [0,2,4].forEach((k,i)=>mines[n+3+i].p=r1[k]);mines[n+6].p=[0,0];
- G={ps,mines,round:1,log:[],over:false,watch,cur:0,gid:Date.now(),v:0};SEL=null;
+ let id=0;const mk=(z,o)=>mines.push({id:id++,z,owner:o,digs:ZN[z][2],def:o==null?ZN[z][1]:0,df:[],home:o==null?null:o,hp:o==null?0:HP});
+ for(let i=0;i<n;i++){ps.push({name:NM&&NM[i]?NM[i]:i<h?(h==1&&!ONLINE?"You":"Player "+(i+1)):"Bot "+(i-h+1),gold:20,drills:[3],s:0,k:0,c:0,alive:true,bot:i>=h,col:COL[i]});mk("edge",i)}
+ for(let i=0;i<28-n;i++)mk("edge",null);for(let i=0;i<12;i++)mk("mid",null);for(let i=0;i<4;i++)mk("ctr",null);
+ const r6=ring(6).filter((_,i)=>[2,3,4].includes(i%6)),tk=new Set();
+ for(let i=0;i<n;i++){const k=Math.floor(i*18/n);tk.add(k);mines[i].p=r6[k]}
+ const fr=r6.map((_,i)=>i).filter(i=>!tk.has(i));
+ for(let i=0;i<12-n;i++)mines[n+i].p=r6[fr[Math.floor((i+.5)*fr.length/(12-n))]];
+ const r5=ring(5);for(let i=0;i<8;i++)mines[12+i].p=r5[Math.floor(i*30/8)+2];
+ const r4=ring(4);for(let i=0;i<8;i++)mines[20+i].p=r4[i*3+1];
+ const r3=ring(3);for(let i=0;i<6;i++)mines[28+i].p=r3[i*3];
+ const r2=ring(2);for(let i=0;i<6;i++)mines[34+i].p=r2[i*2+1];
+ const r1=ring(1);for(let i=0;i<3;i++)mines[40+i].p=r1[i*2];mines[43].p=[0,0];
+ const used=new Set(mines.map(m=>m.p+"")),T={};
+ const bag=[].concat(...[["forest",18],["mountain",12],["lake",10],["meadow",12],["village",7],["quarry",6]].map(([k,c])=>Array(c).fill(k)));
+ LAND.forEach(c=>{if(!used.has(c+""))T[c]=bag.splice(R(bag.length),1)[0]||"meadow"});
+ G={ps,mines,round:1,log:[],over:false,watch,cur:0,gid:Date.now(),v:0,t:T};SEL=null;
  log("Round 1",1);if(!watch)turnStart(0);render()}
 function pick(l){const pool=[];for(let k=1;k<=l;k++)ORE[k].forEach(o=>{for(let i=0;i<o[2];i++)pool.push(o)});return pool[R(pool.length)]}
 function owned(i){return G.mines.filter(m=>m.owner==i)}
 function turnStart(i){
  const p=G.ps[i],ms=owned(i).sort((a,b)=>layer(b)-layer(a)||b.digs-a.digs),ds=[...p.drills].sort((a,b)=>b-a);
- let gain=0,cards=0;
- for(let j=0;j<Math.min(ms.length,ds.length);j++){const m=ms[j];for(let c=0;c<ds[j];c++){const l0=layer(m),o=pick(l0);gain+=o[1];cards++;m.digs++;
-  if(layer(m)>l0)log(p.name+" dug Mine #"+m.id+" down to Layer "+layer(m)+".")}}
- p.gold+=gain;const idle=ms.length-Math.min(ms.length,ds.length);
- log(p.name+" drew "+cards+" cards and sold ore for "+gain+" gold"+(idle?" ("+idle+" mine"+(idle>1?"s":"")+" had no drill)":"")+".")}
+ let gain=0,cards=0,lost=0;const seen={},extra=[];
+ for(let j=0;j<Math.min(ms.length,ds.length);j++){const m=ms[j];let left=ds[j],bonus=0;
+  while(left>0){left--;const l0=layer(m),o=pick(l0);cards++;m.digs++;seen[o[0]]=(seen[o[0]]||0)+1;gain+=o[1];
+   if(o[3]=="more"&&bonus<4){left+=2;bonus+=2}else if(o[3]=="cave")lost+=3;else if(o[3]=="sol"){p.s++;extra.push("a free Soldier")}else if(o[3]=="kn"){p.k++;extra.push("a free Knight")}
+   if(layer(m)>l0)log(p.name+" dug Mine #"+m.id+" down to Layer "+layer(m)+".")}}
+ const pay=ms.length*MINE_PAY;p.gold=Math.max(0,p.gold+gain+pay-lost);ms.forEach(m=>{if(m.home===i&&m.hp<HP)m.hp++});const idle=ms.length-Math.min(ms.length,ds.length);
+ const list=Object.keys(seen).map(k=>(seen[k]>1?seen[k]+"× ":"")+k).join(", ");
+ log(p.name+" drew "+cards+" cards"+(list?" ("+list+")":"")+": +"+gain+" gold from ore, +"+pay+" from "+ms.length+" mine"+(ms.length>1?"s":"")+(lost?", −"+lost+" from cave-ins":"")+(extra.length?", and "+extra.join(" and "):"")+(idle?". "+idle+" mine"+(idle>1?"s":"")+" had no drill":"")+".")}
 function offline(i){return ONLINE&&D&&Array.isArray(D.list)&&D.list[i]&&!(D.on||[]).includes(D.list[i].id)}
 function myTurn(){if(!ONLINE)return true;const c=G.cur;return c==ME||(ME>=0&&!G.ps[c].alive)||(HOST&&offline(c))}
 function canAct(){return !G.over&&!G.watch&&G.ps[G.cur].alive&&(!ONLINE||G.cur==ME)}
@@ -105,11 +124,13 @@ function take(p,N){let t=0;for(const[k,v]of[["s",1],["k",2],["c",3]])while(p[k]>
 function garrison(id){if(!canAct())return;const p=G.ps[G.cur];if(take(p,1)){G.mines[id].def++}else log("You need a spare Soldier to garrison.");commit()}
 function attack(pi,tid,N){
  const p=G.ps[pi],m=G.mines[tid],S=take(p,N);if(!S)return log(p.name+" had no troops to send.");
- const before=m.owner,nm=before==null?"neutral":G.ps[before].name,r=rem(m),left=Math.max(0,S-r),Df=m.def;
- let msg=p.name+" attacked "+nm+"’s Mine #"+m.id+" with "+S+": defenses removed "+Math.min(S,r)+", ";
- if(left>Df){m.owner=pi;m.def=left-Df;m.df=[];msg+=left-Df+" survivors captured it.";log(msg,1);
-  if(before!=null&&!owned(before).length){G.ps[before].alive=false;log(G.ps[before].name+" lost every mine and is out!",1)}
- }else{m.def=Df-left;msg+="the attack failed ("+m.def+" defenders left).";log(msg)}
+ const before=m.owner,nm=before==null?"neutral":G.ps[before].name,r=rem(m),h=hp(m),Df=m.def,home=m.home!=null&&m.home===before;
+ let left=Math.max(0,S-r),msg=p.name+" attacked "+nm+"’s "+(home?"home mine":"Mine")+" #"+m.id+" with "+S+": defenses stopped "+Math.min(S,r);
+ if(h){const hit=Math.min(left,h);left-=hit;m.hp=h-hit;msg+=", health took "+hit+" damage"}
+ msg+=", ";
+ if(left>Df){m.owner=pi;m.def=left-Df;m.df=[];m.home=null;m.hp=0;msg+=left-Df+" survivors captured it.";log(msg,1);
+  if(home){const q=G.ps[before];q.alive=false;G.mines.forEach(x=>{if(x.owner===before){x.owner=null;x.home=null;x.hp=0}});log(q.name+" lost their home mine and is out! Their other mines became neutral.",1)}
+ }else{m.def=Df-left;msg+="the attack failed ("+(m.home!=null?"health "+m.hp+"/"+HP+", ":"")+m.def+" defenders left).";log(msg)}
  const alive=G.ps.filter(x=>x.alive);if(alive.length==1){G.over=true;log(alive[0].name+" wins!",1);clearInterval(timer)}}
 function doAttack(){if(!canAct()||SEL==null)return;const n=Math.min(+$("an").value||0,str(G.ps[G.cur]));if(n>0)attack(G.cur,SEL,n);commit()}
 function bot(i){
@@ -119,7 +140,7 @@ function bot(i){
  while(p.gold>=30&&Math.random()<.85){p.gold-=30;p.s++}
  if(p.s&&p.gold>=20&&Math.random()<.4){p.gold-=20;p.s--;p.k++}
  ms.forEach(m=>{if(m.def<1&&str(p)>=3&&take(p,1))m.def++});
- const ts=G.mines.filter(m=>m.owner!=i).map(m=>({m,need:rem(m)+m.def+1})).sort((a,b)=>a.need-b.need);
+ const ts=G.mines.filter(m=>m.owner!=i).map(m=>({m,need:need(m)+1})).sort((a,b)=>a.need-b.need);
  if(ts.length&&str(p)>=ts[0].need+(ts[0].m.owner==null?0:1))attack(i,ts[0].m.id,Math.min(str(p),ts[0].need+1))}
 function nextTurn(){
  if(G.over||(ONLINE&&!G.watch&&!myTurn()))return;
@@ -147,25 +168,25 @@ function render(){
  $("mats").innerHTML=G.ps.map((p,i)=>"<div class='mat "+(p.alive?"":"out")+"' style='"+(!G.watch&&i==G.cur&&!G.over?"outline:3px solid #ffd54a;":"")+"--c:"+p.col+"'><div class='mh'>"+esc(dn(i))+(p.alive?"":" (out)")+(offline(i)?" <span class='mut'>· offline</span>":"")+"</div><div><span class='gc'>"+p.gold+"</span> gold · "+owned(i).length+" mines</div><div>"+pc(p).map(d=>"<span class='dc'>⛏ "+d+"</span>").join("")+"</div><div>"+"<span class='tk'></span>".repeat(p.s)+"<span class='tk k'></span>".repeat(p.k)+"<span class='tk c'></span>".repeat(p.c)+"</div></div>").join("");
  const at={};L.forEach(m=>at[m.p]=m);
  const S=38,H=Math.sqrt(3)*S;let svg="";
- for(let k=3;k>=0;k--)ring(k).forEach(([q,r])=>{
+ LAND.forEach(([q,r])=>{
   const x=H*(q+r/2),y=1.5*S*r,m=at[[q,r]],pts=[0,1,2,3,4,5].map(i=>{const a=Math.PI/180*(60*i+30);return(x+S*.97*Math.cos(a)).toFixed(1)+","+(y+S*.97*Math.sin(a)).toFixed(1)}).join(" ");
-  if(!m){const h=(q*7+r*13+k*5+99)%7,wt=k==3||h==0&&k==2,t=wt?"#3f86ad":h<3?"#5d9a4c":h<5?"#a4ad63":"#8f8b84";
-   svg+="<polygon points='"+pts+"' fill='"+t+"' stroke='#00000044' stroke-width='1.5'/>"+(!wt&&h<3?"<text x='"+x+"' y='"+(y+7)+"' text-anchor='middle' font-size='20' opacity='.8'>🌲</text>":!wt&&h>4?"<text x='"+x+"' y='"+(y+7)+"' text-anchor='middle' font-size='20' opacity='.8'>⛰️</text>":"");return}
+  if(!m){const ty=(G.t&&G.t[[q,r]])||"meadow",TS=TERR[ty]||TERR.meadow;
+   svg+="<polygon points='"+pts+"' fill='"+TS[0]+"' stroke='#00000044' stroke-width='1.5'><title>"+TS[2]+"</title></polygon>"+(TS[1]?"<text x='"+x+"' y='"+(y+7)+"' text-anchor='middle' font-size='20' opacity='.85' pointer-events='none'>"+TS[1]+"</text>":"");return}
   const o=m.owner==null?null:G.ps[m.owner],fill={edge:"#b08a63",mid:"#8a7766",ctr:"#d1a82b"}[m.z],sl=SEL==m.id;
   const coins=Math.min(m.def,5);let c="";for(let i=0;i<coins;i++)c+="<circle cx='"+(x-(coins-1)*5+i*10)+"' cy='"+(y+22)+"' r='4.5' fill='"+(o?o.col:"#555")+"' stroke='#fff' stroke-width='1.2'/>";
   svg+="<g class='hx' data-m='"+m.id+"'><polygon points='"+pts+"' fill='"+fill+"' stroke='"+(sl?"#fff":o?o.col:"#4a4a4a")+"' stroke-width='"+(sl?5:o?4:2)+"' "+(o||sl?"":"stroke-dasharray='4 3'")+"/>"+
   "<text x='"+x+"' y='"+(y-6)+"' text-anchor='middle' font-size='20'>⛏️</text><text x='"+x+"' y='"+(y+8)+"' text-anchor='middle' font-size='9' font-weight='800' fill='#2a2118'>#"+m.id+" L"+layer(m)+"</text>"+c+(m.def>5?"<text x='"+(x+26)+"' y='"+(y+25)+"' font-size='9' font-weight='800' fill='#2a2118'>×"+m.def+"</text>":"")+
-  "<text x='"+x+"' y='"+(y-24)+"' text-anchor='middle' font-size='10'>"+m.df.map(i=>["🚧","🏹","💣"][i]).join("")+"</text></g>"});
+  (m.home!=null?"<text x='"+(x-30)+"' y='"+(y-12)+"' font-size='10' font-weight='800' fill='#b42318'>♥"+m.hp+"</text>":"")+"<text x='"+x+"' y='"+(y-24)+"' text-anchor='middle' font-size='10'>"+m.df.map(i=>["🚧","🏹","💣"][i]).join("")+"</text></g>"});
  $("bd").innerHTML=svg;
  const m=SEL==null?null:L[SEL],mine=m&&canAct()&&m.owner==G.cur;let sp="<h2>Selected mine</h2>";
- if(!m)sp+="<p class='mut'>Click a mine tile on the board. Neutral mines are dashed, and the best mines are in the center.</p>";
+ if(!m)sp+="<p class='mut'>Click a mine tile on the board. Neutral mines are dashed, the best mines are in the center, and ♥ marks each player’s home mine. Lose your home mine and you’re out.</p>";
  else{const o=m.owner==null?"Neutral":esc(G.ps[m.owner].name),nx=layer(m)<3?(layer(m)==1?10:30):0;
-  sp+="<b>Mine #"+m.id+"</b> · "+ZN[m.z][0]+" · "+o+"<p class='mut'>Layer "+layer(m)+" · "+m.digs+" digs"+(nx?" (next layer at "+nx+")":"")+"<br>Defenders "+m.def+" · Defenses "+(m.df.map(i=>DEF[i][0]).join(", ")||"none")+" (removes "+rem(m)+")</p>";
+  sp+="<b>"+(m.home!=null?"Home mine":"Mine")+" #"+m.id+"</b> · "+ZN[m.z][0]+" · "+o+"<p class='mut'>Layer "+layer(m)+" · "+m.digs+" digs"+(nx?" (next layer at "+nx+")":"")+(m.home!=null?"<br>Health "+m.hp+"/"+HP+" (heals 1 each turn; if it’s captured, its owner is out)":"")+"<br>Defenders "+m.def+" · Defenses "+(m.df.map(i=>DEF[i][0]).join(", ")||"none")+" (removes "+rem(m)+")</p>";
   if(mine)sp+="<div class='row'><button data-a='gar' data-m='"+m.id+"'>+1 defender</button>"+DEF.map((d,i)=>m.df.includes(i)?"":"<button data-a='def' data-m='"+m.id+"' data-d='"+i+"'>"+d[0]+" · "+d[1]+"</button>").join("")+"</div>";
-  else if(canAct()&&m.owner!=G.cur)sp+="<div class='row'>Send strength <input id='an' type='number' min='1' value='"+Math.max(1,Math.min(str(me),rem(m)+m.def+1))+"' style='width:70px'><button class='p' data-a='atk'>Attack</button></div><p class='mut'>You need more than "+(rem(m)+m.def)+" to win.</p>"}
+  else if(canAct()&&m.owner!=G.cur)sp+="<div class='row'>Send strength <input id='an' type='number' min='1' value='"+Math.max(1,Math.min(str(me),need(m)+1))+"' style='width:70px'><button class='p' data-a='atk'>Attack</button></div><p class='mut'>You need more than "+need(m)+" to win.</p>"}
  $("sp").innerHTML=sp;
  if(G.watch)$("mk").innerHTML="<h2>Watching</h2><p class='mut'>Bots buy drills, build armies and attack the weakest mine they can beat. Press Next round or turn on Auto-run.</p>";
- else $("mk").innerHTML="<h2>Market</h2><div class='row'><b>Drills</b>"+DR.map((d,i)=>"<button data-a='drill' data-d='"+i+"'>Deck "+(i+1)+" · "+d[0]+"</button>").join("")+"</div><div class='row'><b>Army</b><button data-a='sol'>Soldier · 30</button><button data-a='up0'>→ Knight · 20</button><button data-a='up1'>→ Champion · 30</button></div><p class='mut'>Reserve strength "+str(me)+". Ore sells automatically when you draw.</p>";
+ else $("mk").innerHTML="<h2>Market</h2><div class='row'><b>Drills</b>"+DR.map((d,i)=>"<button data-a='drill' data-d='"+i+"'>Deck "+(i+1)+" · "+d[0]+"</button>").join("")+"</div><div class='row'><b>Army</b><button data-a='sol'>Soldier · 30</button><button data-a='up0'>→ Knight · 20</button><button data-a='up1'>→ Champion · 30</button></div><p class='mut'>Reserve strength "+str(me)+". Ore sells automatically when you draw.</p><details><summary class='mut' style='cursor:pointer'>What’s in the mine decks?</summary>"+[1,2,3].map(k=>"<p class='mut' style='margin:4px 0'><b>Layer "+k+":</b> "+ORE[k].map(o=>o[0]+(o[3]?"":" ("+o[1]+")")).join(", ")+"</p>").join("")+"<p class='mut'>Deeper layers also keep the cards from the layers above. Lucky Strike draws 2 more cards, Cave-in costs 3 gold.</p></details>";
  const lg=$("log");lg.innerHTML=G.log.map(x=>"<div"+(x[1]?" class='h'":"")+">"+esc(x[0])+"</div>").join("");lg.scrollTop=lg.scrollHeight}
 
 /* ---------- online play (peer-to-peer with PeerJS, no server of our own) ---------- */
