@@ -1,69 +1,86 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mining Conquest Simulator</title>
+<title>Mining Conquest</title>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--wood:#6f4a2b;--wood2:#7d5532;--paper:#f2e8d3;--ink:#2a2118;--mut:#6d5f4c;--line:#cdbd9c;--acc:#0f766e;--bad:#b42318;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--wood:#48301c;--wood2:#533621}}
-*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+:root{--wood:#6f4a2b;--wood2:#7d5532;--paper:#f2e8d3;--ink:#2a2118;--mut:#6d5f4c;--line:#cdbd9c;--acc:#0f766e;--bad:#b42318;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--wood:#48301c;--wood2:#533621}}
+*{box-sizing:border-box}
 body{margin:0;padding:14px;color:#f7efe0;font:15px/1.4 Archivo,system-ui,Arial,sans-serif;min-height:100vh;background:repeating-linear-gradient(92deg,var(--wood) 0 7px,var(--wood2) 7px 9px,var(--wood) 9px 17px,#76502e 17px 18px),var(--wood)}
 h1{font-size:26px;font-weight:800;margin:0;text-shadow:0 2px 3px #0008}p.s{margin:2px 0 10px;color:#e6d8bd}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 select,input,button{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+input{font-size:16px}
 button{cursor:pointer;font-weight:600;box-shadow:0 2px 0 #0004}button.p{background:#e3b341;border-color:#b8861b}
-button:disabled{opacity:.45}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .tbl{display:grid;grid-template-columns:220px minmax(0,1fr) 310px;gap:14px;align-items:start}
-@media(max-width:1000px){.tbl{grid-template-columns:1fr}.board{order:-1}}
+@media(max-width:1000px){.tbl{grid-template-columns:minmax(0,1fr)}.board{order:-1}}
 .paper{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px;box-shadow:0 3px 8px #0006;margin-bottom:12px}
 .paper h2{font-size:15px;margin:0 0 6px}.mut{color:var(--mut);font-size:13px}.row{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0;align-items:center}
+.warn{color:var(--bad);font-weight:600}
 .mat{background:var(--paper);color:var(--ink);border-radius:6px;border-top:9px solid var(--c);padding:8px 10px;margin-bottom:12px;box-shadow:0 3px 8px #0006}.mat.out{opacity:.5}
 .mh{font-weight:800}.tk{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);border:2px solid #fff9;box-shadow:0 1px 2px #0006;margin:1px}
 .tk.k{width:18px;height:18px;border:3px double #fff}.tk.c{width:21px;height:21px;border:4px double #ffd54a}
 .dc{display:inline-block;background:#fffaf0;border:1px solid var(--line);border-radius:3px;padding:0 5px;margin:2px;font-size:12px;box-shadow:1px 1px 0 #0003}
 .gc{display:inline-block;min-width:34px;text-align:center;border-radius:50%;background:#e3b341;border:2px solid #b8861b;font-weight:800;padding:2px}
+.code{border-radius:6px;padding:2px 10px;font-size:18px}
 .bw{background:radial-gradient(circle,#2f6c90,#1c4261);border:6px solid #4a2f1a;border-radius:14px;box-shadow:0 6px 16px #0008}svg{width:100%;height:auto;display:block}
 .hx{cursor:pointer}.hx:hover polygon{filter:brightness(1.15)}
 #ban{margin-bottom:10px;font-weight:800;font-size:17px}#log{height:200px;overflow:auto;font-size:13px;color:var(--mut)}#log .h{color:var(--ink);font-weight:600}
-body.onl .bar{display:none}body.lby .tbl,body.lby #ban{display:none}</style></head><body>
+ol.pl{margin:4px 0 8px;padding-left:22px}ol.pl li{margin:3px 0}
+body.onl .bar{display:none}body.lby .tbl,body.lby #ban{display:none}
+</style></head><body>
 <h1>Mining Conquest</h1>
-<p class="s">A hex board game simulator. Click a mine tile to inspect, defend or attack it.</p>
+<p class="s">A hex board game. Click a mine tile to inspect, defend or attack it.</p>
 <div class="bar">
 <label>Players <select id="np"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
 <label>Human players <select id="mode"><option value="0">0 (watch bots)</option><option value="1" selected>1</option><option value="2">2 (pass the device)</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label>
-<button onclick="newGame()">New game</button>
-<button class="p" id="nx" onclick="nextTurn()">End turn</button>
-<label><input type="checkbox" id="auto" onchange="auto()"> Auto-run</label>
+<button id="ng">New game</button>
+<button class="p" id="nx">End turn</button>
+<label><input type="checkbox" id="auto"> Auto-run</label>
 </div>
-<div class="paper" id="onl"><b>Online play</b> <input id="rc" placeholder="Room code" maxlength="20" style="width:140px" aria-label="Room code"> <button class="p" onclick="joinRoom()">Join or create room</button> <span id="ost" class="mut"></span><div id="lob"></div></div>
+<div class="paper" id="onl"><h2>Play online with friends</h2>
+<div class="row" id="jr"><button class="p" id="cr">Create a room</button><span class="mut">or join one:</span><input id="rc" placeholder="Room code" maxlength="12" style="width:130px" aria-label="Room code" autocapitalize="off"><button id="jb">Join</button></div>
+<span id="ost" class="mut"></span><div id="lob"></div></div>
 <div id="ban"></div>
 <div class="tbl"><div id="mats"></div>
 <div class="board"><div class="bw"><svg id="bd" viewBox="-240 -215 480 430"></svg></div></div>
 <div><div class="paper" id="sp"></div><div class="paper" id="mk"></div><div class="paper"><h2>Log</h2><div id="log"></div></div></div></div>
 <script>
+{
+/* ---------- game rules ---------- */
 const ORE={1:[["Coal",1,6],["Copper",2,4]],2:[["Iron",4,4],["Silver",6,2]],3:[["Gold",10,2],["Diamond",20,1]]};
 const DR=[[15,2,3],[40,3,4],[90,4,6]],DEF=[["Barricade",40,2],["Crossbow",80,4],["Cannon",150,8]];
 const ZN={edge:["Edge",2,0],mid:["Middle",5,10],ctr:["Center",10,30]};
 const COL=["#0f766e","#b7791f","#7c3aed","#c2410c","#2563eb","#be185d"];
-let G,timer,ONLINE=false,ME=-1,SEL=null,REF=null,UID=null,ROOM='',D=null,UNS=null;const DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+const DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+const PREFIX="mining-conquest-v1-";
+let G,timer,SEL=null;
+/* online state */
+let ONLINE=false,HOST=false,PEER=null,CONN=null,CONNS=[],MYID="",ROOM="",D=null,ME=-1,LOB=null;
 const ring=k=>{if(!k)return[[0,0]];let q=-k,r=k,o=[];for(let i=0;i<6;i++)for(let j=0;j<k;j++){o.push([q,r]);q+=DIRS[i][0];r+=DIRS[i][1]}return o};
 const $=id=>document.getElementById(id),R=n=>Math.floor(Math.random()*n);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const layer=m=>m.digs>=30?3:m.digs>=10?2:1;
 const str=p=>p.s+2*p.k+3*p.c;
 const rem=m=>m.df.reduce((a,i)=>a+DEF[i][2],0);
+const dn=i=>ONLINE&&ME==i&&!G.ps[i].bot?G.ps[i].name+" (you)":G.ps[i].name;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 function log(t,h){G.log.push([t,h]);if(G.log.length>150)G.log.shift()}
-function newGame(){
+
+function newGame(NM){
  clearInterval(timer);$("auto").checked=false;
  const n=+$("np").value,h=Math.min(+$("mode").value,n),watch=h==0,mines=[],ps=[];
  let id=0;const mk=(z,o)=>mines.push({id:id++,z,owner:o,digs:ZN[z][2],def:o==null?ZN[z][1]:0,df:[]});
- for(let i=0;i<n;i++){ps.push({name:i<h?(h==1?"You":"Player "+(i+1)):"Bot "+(i-h+1),gold:20,drills:[1],s:0,k:0,c:0,alive:true,bot:i>=h,col:COL[i]});mk("edge",i)}
+ for(let i=0;i<n;i++){ps.push({name:NM&&NM[i]?NM[i]:i<h?(h==1&&!ONLINE?"You":"Player "+(i+1)):"Bot "+(i-h+1),gold:20,drills:[1],s:0,k:0,c:0,alive:true,bot:i>=h,col:COL[i]});mk("edge",i)}
  for(let i=0;i<3;i++)mk("edge",null);for(let i=0;i<3;i++)mk("mid",null);mk("ctr",null);
  const r2=ring(2),r1=ring(1),tk=new Set();
  for(let i=0;i<n;i++){const k=Math.floor(i*12/n);tk.add(k);mines[i].p=r2[k]}
  const fr=r2.map((_,i)=>i).filter(i=>!tk.has(i));
  for(let i=0;i<3;i++)mines[n+i].p=r2[fr[Math.floor(i*fr.length/3)]];
  [0,2,4].forEach((k,i)=>mines[n+3+i].p=r1[k]);mines[n+6].p=[0,0];
- G={ps,mines,round:1,log:[],over:false,watch,cur:0,gid:Date.now()};
+ G={ps,mines,round:1,log:[],over:false,watch,cur:0,gid:Date.now(),v:0};SEL=null;
  log("Round 1",1);if(!watch)turnStart(0);render()}
 function pick(l){const pool=[];for(let k=1;k<=l;k++)ORE[k].forEach(o=>{for(let i=0;i<o[2];i++)pool.push(o)});return pool[R(pool.length)]}
 function owned(i){return G.mines.filter(m=>m.owner==i)}
@@ -74,26 +91,27 @@ function turnStart(i){
   if(layer(m)>l0)log(p.name+" dug Mine #"+m.id+" down to Layer "+layer(m)+".")}}
  p.gold+=gain;const idle=ms.length-Math.min(ms.length,ds.length);
  log(p.name+" drew "+cards+" cards and sold ore for "+gain+" gold"+(idle?" ("+idle+" mine"+(idle>1?"s":"")+" had no drill)":"")+".")}
+function offline(i){return ONLINE&&D&&Array.isArray(D.list)&&D.list[i]&&!(D.on||[]).includes(D.list[i].id)}
+function myTurn(){if(!ONLINE)return true;const c=G.cur;return c==ME||(ME>=0&&!G.ps[c].alive)||(HOST&&offline(c))}
 function canAct(){return !G.over&&!G.watch&&G.ps[G.cur].alive&&(!ONLINE||G.cur==ME)}
-function buyDrill(d){if(!canAct())return;const p=G.ps[G.cur],[c,a,b]=DR[d];if(p.gold<c)return log("Not enough gold for a Deck "+(d+1)+" drill.");
- p.gold-=c;const n=a+R(b-a+1);p.drills.push(n);log("You bought a Deck "+(d+1)+" drill that draws "+n+" cards.");commit()}
-function buySoldier(){if(!canAct())return;const p=G.ps[G.cur];if(p.gold<30)return log("Not enough gold.");p.gold-=30;p.s++;commit()}
-function upg(t){if(!canAct())return;const p=G.ps[G.cur],c=t?30:20;if(p.gold<c||(t?!p.k:!p.s))return log("Can’t upgrade: need gold and a "+(t?"Knight":"Soldier")+".");
+function buyDrill(d){if(!canAct())return;const p=G.ps[G.cur],[c,a,b]=DR[d];if(p.gold<c){log("Not enough gold for a Deck "+(d+1)+" drill.");return render()}
+ p.gold-=c;const n=a+R(b-a+1);p.drills.push(n);log(p.name+" bought a Deck "+(d+1)+" drill that draws "+n+" cards.");commit()}
+function buySoldier(){if(!canAct())return;const p=G.ps[G.cur];if(p.gold<30){log("Not enough gold.");return render()}p.gold-=30;p.s++;commit()}
+function upg(t){if(!canAct())return;const p=G.ps[G.cur],c=t?30:20;if(p.gold<c||(t?!p.k:!p.s)){log("Can’t upgrade: need gold and a "+(t?"Knight":"Soldier")+".");return render()}
  p.gold-=c;if(t){p.k--;p.c++}else{p.s--;p.k++}commit()}
-function buyDef(id,d){if(!canAct())return;const p=G.ps[G.cur],m=G.mines[id];if(p.gold<DEF[d][1]||m.df.includes(d))return log("Can’t buy that defense.");
+function buyDef(id,d){if(!canAct())return;const p=G.ps[G.cur],m=G.mines[id];if(p.gold<DEF[d][1]||m.df.includes(d)){log("Can’t buy that defense.");return render()}
  p.gold-=DEF[d][1];m.df.push(d);commit()}
 function take(p,N){let t=0;for(const[k,v]of[["s",1],["k",2],["c",3]])while(p[k]>0&&t+v<=N){p[k]--;t+=v}return t}
 function garrison(id){if(!canAct())return;const p=G.ps[G.cur];if(take(p,1)){G.mines[id].def++}else log("You need a spare Soldier to garrison.");commit()}
 function attack(pi,tid,N){
  const p=G.ps[pi],m=G.mines[tid],S=take(p,N);if(!S)return log(p.name+" had no troops to send.");
- const before=m.owner,nm=before==null?"neutral":G.ps[before].name,r=rem(m),left=Math.max(0,S-r),D=m.def;
+ const before=m.owner,nm=before==null?"neutral":G.ps[before].name,r=rem(m),left=Math.max(0,S-r),Df=m.def;
  let msg=p.name+" attacked "+nm+"’s Mine #"+m.id+" with "+S+": defenses removed "+Math.min(S,r)+", ";
- if(left>D){m.owner=pi;m.def=left-D;m.df=[];msg+=left-D+" survivors captured it.";log(msg,1);
+ if(left>Df){m.owner=pi;m.def=left-Df;m.df=[];msg+=left-Df+" survivors captured it.";log(msg,1);
   if(before!=null&&!owned(before).length){G.ps[before].alive=false;log(G.ps[before].name+" lost every mine and is out!",1)}
- }else{m.def=D-left;msg+="the attack failed ("+m.def+" defenders left).";log(msg)}
+ }else{m.def=Df-left;msg+="the attack failed ("+m.def+" defenders left).";log(msg)}
  const alive=G.ps.filter(x=>x.alive);if(alive.length==1){G.over=true;log(alive[0].name+" wins!",1);clearInterval(timer)}}
-function doAttack(){if(!canAct()||SEL==null)return;const n=Math.min(+$('an').value||0,str(G.ps[G.cur]));if(n>0)attack(G.cur,SEL,n);commit()}
-function sel(i){SEL=i;render()}
+function doAttack(){if(!canAct()||SEL==null)return;const n=Math.min(+$("an").value||0,str(G.ps[G.cur]));if(n>0)attack(G.cur,SEL,n);commit()}
 function bot(i){
  const p=G.ps[i];let ms=owned(i);
  while(p.drills.length<ms.length){const d=p.gold>=90?2:p.gold>=40?1:0;if(p.gold<DR[d][0])break;p.gold-=DR[d][0];const[,a,b]=DR[d];p.drills.push(a+R(b-a+1))}
@@ -104,19 +122,29 @@ function bot(i){
  const ts=G.mines.filter(m=>m.owner!=i).map(m=>({m,need:rem(m)+m.def+1})).sort((a,b)=>a.need-b.need);
  if(ts.length&&str(p)>=ts[0].need+(ts[0].m.owner==null?0:1))attack(i,ts[0].m.id,Math.min(str(p),ts[0].need+1))}
 function nextTurn(){
- if(G.over||(ONLINE&&!G.watch&&G.cur!=ME))return;
+ if(G.over||(ONLINE&&!G.watch&&!myTurn()))return;
  if(G.watch){G.ps.forEach((p,i)=>{if(p.alive&&!G.over){turnStart(i);bot(i)}});if(!G.over){G.round++;log("Round "+G.round,1)}}
  else{const n=G.ps.length;let i=G.cur;
   for(let k=0;k<n&&!G.over;k++){i=(i+1)%n;if(i==0){G.round++;log("Round "+G.round,1)}
    const p=G.ps[i];if(!p.alive)continue;turnStart(i);if(p.bot)bot(i);else{G.cur=i;log("It’s "+p.name+"’s turn.",1);break}}}
  commit()}
-function auto(){clearInterval(timer);if($("auto").checked){timer=setInterval(()=>{if(G.over)clearInterval(timer);else nextTurn()},900)}}
+function autoRun(){clearInterval(timer);if($("auto").checked){timer=setInterval(()=>{if(G.over)clearInterval(timer);else nextTurn()},900)}}
+
+/* ---------- drawing ---------- */
 function render(){
  const L=G.mines,me=G.ps[ONLINE&&ME>=0?ME:G.cur],pc=p=>p.drills.slice().sort((a,b)=>b-a);
- $("nx").textContent=G.watch?"Next round":"End turn";$("nx").disabled=G.over||(ONLINE&&G.cur!=ME);
- const hu=G.ps.some(p=>!p.bot&&p.alive),w=G.over?G.ps.find(p=>p.alive).name+" wins the game!":!G.watch&&!hu?"All human players are out. Press End turn to watch the rest.":G.watch?"Round "+G.round:"Round "+G.round+" · "+me.name+(me.name=="You"?"r turn":"’s turn");
- $("ban").textContent=w;
- $("mats").innerHTML=G.ps.map((p,i)=>"<div class='mat "+(p.alive?"":"out")+"' style='"+(!G.watch&&i==G.cur&&!G.over?"outline:3px solid #ffd54a;":"")+"--c:"+p.col+"'><div class='mh'>"+p.name+(p.alive?"":" (out)")+"</div><div><span class='gc'>"+p.gold+"</span> gold · "+owned(i).length+" mines</div><div>"+pc(p).map(d=>"<span class='dc'>⛏ "+d+"</span>").join("")+"</div><div>"+"<span class='tk'></span>".repeat(p.s)+"<span class='tk k'></span>".repeat(p.k)+"<span class='tk c'></span>".repeat(p.c)+"</div></div>").join("");
+ $("nx").textContent=G.watch?"Next round":"End turn";$("nx").disabled=G.over;
+ const hu=G.ps.some(p=>!p.bot&&p.alive),cu=G.ps[G.cur];
+ const w=G.over?(G.ps.find(p=>p.alive)||{name:"Nobody"}).name+" wins the game!":!G.watch&&!hu?"All human players are out. Press End turn to watch the rest.":G.watch?"Round "+G.round:
+  ONLINE?"Round "+G.round+" · "+(G.cur==ME?"Your turn! Spend your gold, then press End turn.":"Waiting for "+cu.name+(offline(G.cur)?" (disconnected"+(HOST?", you can skip their turn":"")+")":"")+(ME<0?" · you’re watching":"")):
+  "Round "+G.round+" · "+cu.name+(cu.name=="You"?"r turn":"’s turn");
+ $("ban").textContent=w;document.title=(ONLINE&&G.cur==ME&&!G.over?"▶ Your turn · ":"")+"Mining Conquest";
+ if(ONLINE){
+  const end=!G.over&&!G.watch&&myTurn()?"<button class='p' id='ot'>"+(G.cur==ME?"End turn":"Skip their turn")+"</button>":"";
+  $("lob").innerHTML="<div class='row'><span class='mut'>Room <b>"+esc(ROOM)+"</b>"+(ME>=0?" · you are "+esc(G.ps[ME].name):"")+"</span>"+end+
+   (HOST?"<button id='tl'>"+(G.over?"Play again in this room":"Back to lobby")+"</button>":"")+"<button id='lv'>Leave room</button></div>"+
+   (ME<0?"<p class='warn'>You’re only watching: you weren’t in the player list when this game started. The host can go back to the lobby so you can join.</p>":"")}
+ $("mats").innerHTML=G.ps.map((p,i)=>"<div class='mat "+(p.alive?"":"out")+"' style='"+(!G.watch&&i==G.cur&&!G.over?"outline:3px solid #ffd54a;":"")+"--c:"+p.col+"'><div class='mh'>"+esc(dn(i))+(p.alive?"":" (out)")+(offline(i)?" <span class='mut'>· offline</span>":"")+"</div><div><span class='gc'>"+p.gold+"</span> gold · "+owned(i).length+" mines</div><div>"+pc(p).map(d=>"<span class='dc'>⛏ "+d+"</span>").join("")+"</div><div>"+"<span class='tk'></span>".repeat(p.s)+"<span class='tk k'></span>".repeat(p.k)+"<span class='tk c'></span>".repeat(p.c)+"</div></div>").join("");
  const at={};L.forEach(m=>at[m.p]=m);
  const S=38,H=Math.sqrt(3)*S;let svg="";
  for(let k=3;k>=0;k--)ring(k).forEach(([q,r])=>{
@@ -125,45 +153,121 @@ function render(){
    svg+="<polygon points='"+pts+"' fill='"+t+"' stroke='#00000044' stroke-width='1.5'/>"+(!wt&&h<3?"<text x='"+x+"' y='"+(y+7)+"' text-anchor='middle' font-size='20' opacity='.8'>🌲</text>":!wt&&h>4?"<text x='"+x+"' y='"+(y+7)+"' text-anchor='middle' font-size='20' opacity='.8'>⛰️</text>":"");return}
   const o=m.owner==null?null:G.ps[m.owner],fill={edge:"#b08a63",mid:"#8a7766",ctr:"#d1a82b"}[m.z],sl=SEL==m.id;
   const coins=Math.min(m.def,5);let c="";for(let i=0;i<coins;i++)c+="<circle cx='"+(x-(coins-1)*5+i*10)+"' cy='"+(y+22)+"' r='4.5' fill='"+(o?o.col:"#555")+"' stroke='#fff' stroke-width='1.2'/>";
-  svg+="<g class='hx' onclick='sel("+m.id+")'><polygon points='"+pts+"' fill='"+fill+"' stroke='"+(sl?"#fff":o?o.col:"#4a4a4a")+"' stroke-width='"+(sl?5:o?4:2)+"' "+(o||sl?"":"stroke-dasharray='4 3'")+"/>"+
+  svg+="<g class='hx' data-m='"+m.id+"'><polygon points='"+pts+"' fill='"+fill+"' stroke='"+(sl?"#fff":o?o.col:"#4a4a4a")+"' stroke-width='"+(sl?5:o?4:2)+"' "+(o||sl?"":"stroke-dasharray='4 3'")+"/>"+
   "<text x='"+x+"' y='"+(y-6)+"' text-anchor='middle' font-size='20'>⛏️</text><text x='"+x+"' y='"+(y+8)+"' text-anchor='middle' font-size='9' font-weight='800' fill='#2a2118'>#"+m.id+" L"+layer(m)+"</text>"+c+(m.def>5?"<text x='"+(x+26)+"' y='"+(y+25)+"' font-size='9' font-weight='800' fill='#2a2118'>×"+m.def+"</text>":"")+
   "<text x='"+x+"' y='"+(y-24)+"' text-anchor='middle' font-size='10'>"+m.df.map(i=>["🚧","🏹","💣"][i]).join("")+"</text></g>"});
  $("bd").innerHTML=svg;
  const m=SEL==null?null:L[SEL],mine=m&&canAct()&&m.owner==G.cur;let sp="<h2>Selected mine</h2>";
  if(!m)sp+="<p class='mut'>Click a mine tile on the board. Neutral mines are dashed, and the best mines are in the center.</p>";
- else{const o=m.owner==null?"Neutral":G.ps[m.owner].name,nx=layer(m)<3?(layer(m)==1?10:30):0;
+ else{const o=m.owner==null?"Neutral":esc(G.ps[m.owner].name),nx=layer(m)<3?(layer(m)==1?10:30):0;
   sp+="<b>Mine #"+m.id+"</b> · "+ZN[m.z][0]+" · "+o+"<p class='mut'>Layer "+layer(m)+" · "+m.digs+" digs"+(nx?" (next layer at "+nx+")":"")+"<br>Defenders "+m.def+" · Defenses "+(m.df.map(i=>DEF[i][0]).join(", ")||"none")+" (removes "+rem(m)+")</p>";
-  if(mine)sp+="<div class='row'><button onclick='garrison("+m.id+")'>+1 defender</button>"+DEF.map((d,i)=>m.df.includes(i)?"":"<button onclick='buyDef("+m.id+","+i+")'>"+d[0]+" · "+d[1]+"</button>").join("")+"</div>";
-  else if(canAct()&&m.owner!=G.cur)sp+="<div class='row'>Send strength <input id='an' type='number' min='1' value='"+Math.max(1,Math.min(str(me),rem(m)+m.def+1))+"' style='width:70px'><button class='p' onclick='doAttack()'>Attack</button></div><p class='mut'>You need more than "+(rem(m)+m.def)+" to win.</p>"}
+  if(mine)sp+="<div class='row'><button data-a='gar' data-m='"+m.id+"'>+1 defender</button>"+DEF.map((d,i)=>m.df.includes(i)?"":"<button data-a='def' data-m='"+m.id+"' data-d='"+i+"'>"+d[0]+" · "+d[1]+"</button>").join("")+"</div>";
+  else if(canAct()&&m.owner!=G.cur)sp+="<div class='row'>Send strength <input id='an' type='number' min='1' value='"+Math.max(1,Math.min(str(me),rem(m)+m.def+1))+"' style='width:70px'><button class='p' data-a='atk'>Attack</button></div><p class='mut'>You need more than "+(rem(m)+m.def)+" to win.</p>"}
  $("sp").innerHTML=sp;
  if(G.watch)$("mk").innerHTML="<h2>Watching</h2><p class='mut'>Bots buy drills, build armies and attack the weakest mine they can beat. Press Next round or turn on Auto-run.</p>";
- else $("mk").innerHTML="<h2>Market</h2><div class='row'><b>Drills</b>"+DR.map((d,i)=>"<button onclick='buyDrill("+i+")'>Deck "+(i+1)+" · "+d[0]+"</button>").join("")+"</div><div class='row'><b>Army</b><button onclick='buySoldier()'>Soldier · 30</button><button onclick='upg(0)'>→ Knight · 20</button><button onclick='upg(1)'>→ Champion · 30</button></div><p class='mut'>Reserve strength "+str(me)+". Ore sells automatically when you draw.</p>";
- const lg=$("log");lg.innerHTML=G.log.map(x=>"<div"+(x[1]?" class='h'":"")+">"+x[0]+"</div>").join("");lg.scrollTop=lg.scrollHeight}
+ else $("mk").innerHTML="<h2>Market</h2><div class='row'><b>Drills</b>"+DR.map((d,i)=>"<button data-a='drill' data-d='"+i+"'>Deck "+(i+1)+" · "+d[0]+"</button>").join("")+"</div><div class='row'><b>Army</b><button data-a='sol'>Soldier · 30</button><button data-a='up0'>→ Knight · 20</button><button data-a='up1'>→ Champion · 30</button></div><p class='mut'>Reserve strength "+str(me)+". Ore sells automatically when you draw.</p>";
+ const lg=$("log");lg.innerHTML=G.log.map(x=>"<div"+(x[1]?" class='h'":"")+">"+esc(x[0])+"</div>").join("");lg.scrollTop=lg.scrollHeight}
 
-function sv(){if(!ONLINE||!REF)return;G.v=(G.v||0)+1;REF.update({s:JSON.stringify(G),phase:"play"}).catch(e=>{$("ost").textContent="Couldn’t save: "+((e&&e.message)||"error")})}
-function commit(){sv();render()}
-async function joinRoom(){
- const code=($("rc").value||"").trim().toLowerCase().replace(/[^a-z0-9-]/g,"");if(!code)return;
- const db=await claude.use("db"),us=await claude.use("user");
- if(!db||!us){$("ost").textContent="Online play needs you to be signed in with Contributor access to this page.";return}
- try{UID=await us.id();ROOM=code;if(UNS)UNS();REF=db.doc("games/"+code);
-  const x=await REF.get();if(!x.exists)await REF.set({phase:"lobby",host:UID,n:3,h:2,seats:{},s:""});
-  ONLINE=true;document.body.classList.add("onl");$("ost").textContent="Room "+code;
-  UNS=REF.onSnapshot(sn=>{if(sn.exists)sync(sn.data())},e=>{$("ost").textContent="Connection problem: "+((e&&e.message)||"error")})
- }catch(e){$("ost").textContent="Couldn’t join: "+((e&&e.message)||"error")}}
-function sync(d){D=d;ME=-1;for(const k in d.seats)if(d.seats[k]===UID)ME=+k;
- if(d.phase=="play"&&d.s){const g=JSON.parse(d.s);if(!G||g.gid!=G.gid||(g.v||0)>=(G.v||0))G=g;document.body.classList.remove("lby");$("lob").innerHTML="";render()}
+/* ---------- online play (peer-to-peer with PeerJS, no server of our own) ---------- */
+function status(t,warn){const o=$("ost");o.textContent=t||"";o.className=warn?"warn":"mut"}
+function loadPeerJS(){
+ if(window.Peer)return Promise.resolve();
+ const srcs=["https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js","https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"];
+ return srcs.reduce((p,src)=>p.catch(()=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=()=>window.Peer?ok():no();s.onerror=no;document.head.appendChild(s)})),Promise.reject());
+}
+function cleanCode(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,12)}
+function setHash(c){try{history.replaceState(null,"",c?"#"+c:location.pathname+location.search)}catch(e){}}
+function roomObj(){return{list:LOB.list,b:LOB.b,phase:LOB.phase,s:LOB.phase=="play"?JSON.stringify(G):"",on:["host"].concat(CONNS.filter(c=>c.open).map(c=>c.peer))}}
+function bcast(){if(!HOST)return;const msg={t:"room",room:roomObj()};CONNS.forEach(c=>{if(c.open)try{c.send(msg)}catch(e){}});applyRoom(msg.room,true)}
+function commit(){if(ONLINE){G.v=(G.v||0)+1;if(HOST)bcast();else{try{CONN.send({t:"state",s:JSON.stringify(G)})}catch(e){status("Couldn’t send your move. Check your connection.",1)}render()}}else render()}
+function parseGame(s){try{const g=JSON.parse(s);return g&&Array.isArray(g.ps)&&Array.isArray(g.mines)&&g.ps.length>=2&&g.ps.length<=6?g:null}catch(e){return null}}
+function applyRoom(d,fromSelf,force){
+ if(!d||!Array.isArray(d.list))return;D=d;ME=d.list.findIndex(p=>p&&p.id===MYID);
+ if(d.phase=="play"){
+  if(!fromSelf){const g=parseGame(d.s);if(!g)return;if(force||!G||g.gid!=G.gid||(g.v||0)>=(G.v||0))G=g}
+  document.body.classList.remove("lby");render()}
  else{document.body.classList.add("lby");lobby()}}
-function lobby(){const d=D,host=d.host===UID;let h="<p><b>Lobby</b> · "+d.n+" players ("+d.h+" human, "+(d.n-d.h)+" bots)</p><div class='row'>";
- for(let i=0;i<d.h;i++){const o=d.seats[i];h+=o?"<span class='dc'>Seat "+(i+1)+": "+(o===UID?"you":"taken")+"</span>":"<button onclick='sit("+i+")'>Take seat "+(i+1)+"</button>"}
- h+="</div>";
- if(host){const op=(a,b,v)=>{let t="";for(let i=a;i<=b;i++)t+="<option"+(i==v?" selected":"")+">"+i+"</option>";return t};
-  h+="<div class='row'>Players <select id='hn' onchange='cfg()'>"+op(2,6,d.n)+"</select> Humans <select id='hh' onchange='cfg()'>"+op(1,d.n,d.h)+"</select><button class='p' onclick='startOnline()'>Start game</button></div>"}
- else h+="<p class='mut'>Waiting for the host to start. Share the room code <b>"+ROOM+"</b> with friends.</p>";
- $("lob").innerHTML=h}
-function cfg(){const n=+$("hn").value,h=Math.min(+$("hh").value,n);REF.update({n:n,h:h})}
-function sit(i){const s={};for(const k in D.seats)s[k]=D.seats[k]===UID?"":D.seats[k];s[i]=UID;REF.update({seats:s})}
-function startOnline(){for(let i=0;i<D.h;i++)if(!D.seats[i]){$("ost").textContent="Every human seat needs a player first.";return}
- $("np").value=D.n;$("mode").value=D.h;newGame();REF.update({phase:"play",s:JSON.stringify(G)})}
+function enterRoom(code){ONLINE=true;ROOM=code;setHash(code);document.body.classList.add("onl","lby");$("jr").style.display="none";clearInterval(timer);$("auto").checked=false}
+function createRoom(tries){
+ tries=tries||0;status("Creating a room…");
+ loadPeerJS().then(()=>{
+  const a="abcdefghjkmnpqrstuvwxyz23456789";let code="";for(let i=0;i<5;i++)code+=a[R(a.length)];
+  const p=new Peer(PREFIX+code,{debug:0});
+  p.on("open",()=>{PEER=p;HOST=true;MYID="host";CONNS=[];LOB={list:[],b:0,phase:"lobby"};enterRoom(code);status("");bcast()});
+  p.on("connection",c=>hostConn(c));
+  p.on("disconnected",()=>{try{p.reconnect()}catch(e){}});
+  p.on("error",e=>{if(e&&e.type=="unavailable-id"&&tries<3){p.destroy();createRoom(tries+1)}else if(!ONLINE)status("Couldn’t create a room ("+((e&&e.type)||"error")+"). Try again in a moment.",1)});
+ }).catch(()=>status("Couldn’t load the online-play library. Check your internet connection.",1))}
+function hostConn(c){
+ c.on("open",()=>{CONNS=CONNS.filter(x=>x.peer!==c.peer);CONNS.push(c);bcast()});
+ c.on("data",m=>{if(!m||typeof m!="object")return;
+  if(m.t=="name"&&LOB.phase=="lobby"){const name=String(m.name||"").replace(/\s+/g," ").trim().slice(0,20);if(!name)return;
+   const ex=LOB.list.find(p=>p.id===c.peer);if(ex)ex.name=name;else if(LOB.list.length<6)LOB.list.push({id:c.peer,name});bcast()}
+  else if(m.t=="unname"&&LOB.phase=="lobby"){LOB.list=LOB.list.filter(p=>p.id!==c.peer);bcast()}
+  else if(m.t=="state"&&LOB.phase=="play"&&typeof m.s=="string"&&m.s.length<500000){
+   const g=parseGame(m.s),idx=LOB.list.findIndex(p=>p.id===c.peer);
+   const ok=g&&G&&g.gid==G.gid&&(g.v||0)>(G.v||0)&&idx>=0&&(idx==G.cur||!G.ps[G.cur].alive);
+   if(ok){G=g;bcast()}else try{c.send({t:"room",room:roomObj(),force:true})}catch(e){}}});
+ c.on("close",()=>{CONNS=CONNS.filter(x=>x!==c);if(LOB.phase=="lobby")LOB.list=LOB.list.filter(p=>p.id!==c.peer);bcast()});
+}
+function joinRoom(codeIn){
+ const code=cleanCode(codeIn!=null?codeIn:$("rc").value);if(!code){status("Write a room code first.",1);return}
+ status("Connecting to room "+code+"…");
+ loadPeerJS().then(()=>{
+  const p=new Peer({debug:0});let done=false;
+  const to=setTimeout(()=>{if(!done){status("Couldn’t reach room "+code+". Check the code, and that the host still has the page open.",1);try{p.destroy()}catch(e){}}},15000);
+  p.on("open",id=>{MYID=id;const c=p.connect(PREFIX+code,{reliable:true,serialization:"json"});
+   c.on("open",()=>{done=true;clearTimeout(to);PEER=p;CONN=c;HOST=false;enterRoom(code);status("")});
+   c.on("data",m=>{if(m&&m.t=="room")applyRoom(m.room,false,!!m.force)});
+   c.on("close",()=>{if(ONLINE&&!HOST){leaveRoom();status("The host left the room, so the online game ended.",1)}})});
+  p.on("error",e=>{if(done)return;clearTimeout(to);done=true;status(e&&e.type=="peer-unavailable"?"No room with the code "+code+". Check the code with the host.":"Couldn’t connect ("+((e&&e.type)||"error")+"). Try again.",1);try{p.destroy()}catch(x){}});
+ }).catch(()=>status("Couldn’t load the online-play library. Check your internet connection.",1))}
+function leaveRoom(){
+ try{if(CONN)CONN.close()}catch(e){}try{if(PEER)PEER.destroy()}catch(e){}
+ PEER=CONN=null;CONNS=[];ONLINE=HOST=false;ME=-1;D=LOB=null;MYID="";ROOM="";
+ document.body.classList.remove("onl","lby");$("jr").style.display="";$("lob").innerHTML="";status("");setHash("");document.title="Mining Conquest";newGame()}
+function inviteLink(){return location.origin+location.pathname+location.search+"#"+ROOM}
+function copyText(t,ok){try{navigator.clipboard.writeText(t).then(()=>status(ok),()=>status("Copy didn’t work. Select and copy it yourself: "+t))}catch(e){status("Copy didn’t work. Select and copy it yourself: "+t)}}
+function lobby(){
+ const d=D,L=d.list,inL=ME>=0,b=Math.min(Math.max(0,+d.b||0),6-L.length),tot=L.length+b;
+ const old=$("nm"),typed=old?old.value:null,foc=old&&document.activeElement===old;
+ document.title="Mining Conquest";
+ let h="<div class='row'><span>Room code</span><span class='gc code'>"+esc(ROOM)+"</span><button id='cc'>Copy invite link</button><button id='lv'>Leave room</button></div><p class='mut'>Send friends the invite link, or tell them the code. "+(HOST?"Keep this page open: you’re hosting the room.":"")+"</p>";
+ h+="<h2>Players ("+L.length+"/6)</h2>";
+ h+=L.length?"<ol class='pl'>"+L.map((p,i)=>"<li><b>"+esc(p.name)+"</b>"+(p.id===MYID?" (you)":"")+(p.id==="host"?" <span class='mut'>· host</span>":"")+(HOST&&p.id!==MYID?" <button data-k='"+i+"'>Remove</button>":"")+"</li>").join("")+"</ol>":"<p class='mut'>No players yet. Write your name to join.</p>";
+ if(!inL){if(L.length>=6)h+="<p class='mut'>This room is full.</p>";
+  else h+="<form class='row' id='nf'><input id='nm' maxlength='20' placeholder='Your name' aria-label='Your name' style='width:180px'><button class='p'>Join the game</button></form>"}
+ else h+="<div class='row'><button id='ul'>Take me off the list</button></div>";
+ if(HOST){let op="";for(let i=0;i<=6-L.length;i++)op+="<option"+(i==b?" selected":"")+">"+i+"</option>";
+  h+="<div class='row'>Bots <select id='hb' aria-label='Number of bots'>"+op+"</select><span class='mut'>"+(b?L.length+" human vs "+b+" bot"+(b==1?"":"s"):"Humans only, no bots")+"</span><button class='p' id='sg'"+(tot>=2?"":" disabled")+">Start game</button></div>"+(tot<2?"<p class='mut'>Waiting for a second player to join (or add a bot).</p>":"")}
+ else h+="<p class='mut'>"+(inL?"You’re on the list. Waiting for the host to start the game.":"")+"</p>";
+ $("lob").innerHTML=h;
+ const nm=$("nm");if(nm){nm.value=typed!=null?typed:(store.get("mc-name")||"");if(foc)nm.focus()}}
+function addMe(){const name=($("nm").value||"").replace(/\s+/g," ").trim().slice(0,20);if(!name){status("Write your name first.",1);return}
+ store.set("mc-name",name);status("");
+ if(HOST){if(LOB.phase!="lobby"||LOB.list.length>=6)return;LOB.list=LOB.list.filter(p=>p.id!=="host");LOB.list.push({id:"host",name});bcast()}
+ else try{CONN.send({t:"name",name})}catch(e){status("Couldn’t reach the host.",1)}}
+function leaveList(){if(HOST){LOB.list=LOB.list.filter(p=>p.id!=="host");bcast()}else try{CONN.send({t:"unname"})}catch(e){}}
+function startOnline(){const L=LOB.list,b=Math.min(Math.max(0,LOB.b),6-L.length),n=L.length+b;if(n<2)return;
+ $("np").value=n;$("mode").value=L.length;newGame(L.map(p=>p.name));LOB.phase="play";bcast()}
+
+/* ---------- events (no inline handlers) ---------- */
+$("ng").onclick=()=>newGame();$("nx").onclick=nextTurn;$("auto").onchange=autoRun;
+$("cr").onclick=()=>createRoom();$("jb").onclick=()=>joinRoom();
+$("rc").onkeydown=e=>{if(e.key=="Enter")joinRoom()};
+$("bd").addEventListener("click",e=>{const g=e.target.closest(".hx");if(g){SEL=+g.dataset.m;render()}});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const a=b.dataset.a,m=+b.dataset.m,d=+b.dataset.d;
+ if(a=="drill")buyDrill(d);else if(a=="sol")buySoldier();else if(a=="up0")upg(0);else if(a=="up1")upg(1);
+ else if(a=="gar")garrison(m);else if(a=="def")buyDef(m,d);else if(a=="atk")doAttack();
+ else if(b.id=="ot")nextTurn();else if(b.id=="tl"&&HOST){LOB.phase="lobby";bcast()}else if(b.id=="lv")leaveRoom();
+ else if(b.id=="cc")copyText(inviteLink(),"Invite link copied.");else if(b.id=="ul")leaveList();else if(b.id=="sg")startOnline();
+ else if(b.dataset.k!=null&&HOST){LOB.list.splice(+b.dataset.k,1);bcast()}});
+document.addEventListener("submit",e=>{if(e.target.id=="nf"){e.preventDefault();addMe()}});
+document.addEventListener("change",e=>{if(e.target.id=="hb"&&HOST){LOB.b=+e.target.value;bcast()}});
+window.addEventListener("beforeunload",()=>{try{if(PEER)PEER.destroy()}catch(e){}});
+
 newGame();
+const h0=cleanCode((location.hash||"").slice(1)||new URLSearchParams(location.search).get("room"));
+if(h0){$("rc").value=h0;joinRoom(h0)}
+}
 </script></body></html>
